@@ -20,6 +20,7 @@ import Shell from 'gi://Shell';
 import St from 'gi://St';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
+import {BlurIndicator} from './toggle.js';
 import {subtract, visibleWindows} from './visibility.js';
 
 const BUS_NAME = 'org.hurmat.Tasaaweer';
@@ -214,7 +215,17 @@ export default class HurmatTasaaweer extends Extension {
         // If hurmatd stops (or crashes), its regions would stay frozen on
         // screen over content that may have moved on. Clear them.
         this._daemonWatchId = Gio.bus_watch_name_on_connection(Gio.DBus.session,
-            DAEMON_BUS_NAME, Gio.BusNameWatcherFlags.NONE, null, () => this.ClearAll());
+            DAEMON_BUS_NAME, Gio.BusNameWatcherFlags.NONE,
+            () => this._indicator.setDetectorRunning(true),
+            () => {
+                this.ClearAll();
+                this._indicator.setDetectorRunning(false);
+            });
+
+        // Paused: no blur, and no windows offered to hurmatd, so it stops
+        // recording and costs nothing. Resets to on at every login.
+        this._paused = false;
+        this._indicator = new BlurIndicator(paused => this._setPaused(paused));
 
         this._visible = new Map();      // window id → last reported visibility
         this._windowSignals = new Map(); // MetaWindow → signal ids (all windows)
@@ -245,6 +256,8 @@ export default class HurmatTasaaweer extends Extension {
         if (this._visibilityIdle)
             GLib.source_remove(this._visibilityIdle);
         Gio.bus_unwatch_name(this._daemonWatchId);
+        this._indicator.destroy();
+        this._indicator = null;
         Gio.bus_unown_name(this._nameId);
         this._dbus.unexport();
         this._dbus = null;
@@ -347,9 +360,21 @@ export default class HurmatTasaaweer extends Extension {
         this._dbus.emit_signal('WindowsChanged', null);
     }
 
+    _setPaused(paused) {
+        if (paused === this._paused)
+            return;
+        this._paused = paused;
+        if (paused)
+            this.ClearAll();
+        // hurmatd lists the windows again: none while paused.
+        this._dbus?.emit_signal('WindowsChanged', null);
+    }
+
     // --- D-Bus methods ---
 
     ListWindows() {
+        if (this._paused)
+            return [];
         const visible = visibleWindows();
         return [...this._overlays.values()].filter(o => o.recordable()).map(o =>
             [o.metaWindow.get_id(), o.metaWindow.get_title() ?? '', ...o.contentRect(),
@@ -357,6 +382,8 @@ export default class HurmatTasaaweer extends Extension {
     }
 
     SetRegions(windowId, regions) {
+        if (this._paused)
+            return;
         this._overlays.get(String(windowId))?.setRegions(regions);
     }
 
