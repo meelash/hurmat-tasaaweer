@@ -1,7 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Hurmat Tasaaweer</string>
-    <string name="service_name">Hurmat Tasaaweer (probe)</string>
-    <string name="service_description">Experimental: measures window screenshots and overlays, to blur images of living beings. Results go to the system log (tag Hurmat).</string>
-    <string name="hurmat_description">Blurs images of people and animals in the app you are using. Screenshots are checked on the phone and never stored or sent anywhere.</string>
+    <string name="hurmat_description">Blurs pictures of people and animals in the app you are using. Screenshots of that app are checked on this phone and then discarded: they are never saved or sent anywhere.</string>
+
+    <string name="intro">Blurs pictures of people and animals in whichever app you have open, to help guard the gaze. Small pictures are left alone.</string>
+
+    <string name="setup_title">Turn it on</string>
+    <string name="setup_steps">1. Tap Turn on, then switch on Hurmat Tasaaweer (you may find it under Downloaded apps or Installed apps).\n\n2. If Android says it\'s a restricted setting, or the switch is greyed out: tap App info, then ⋮ (top right) → Allow restricted settings, and try step 1 again.</string>
+    <string name="turn_on">Turn on</string>
+    <string name="app_info">App info</string>
+
+    <string name="status_off">Not turned on yet.</string>
+    <string name="status_on">Blurring is on.</string>
+    <string name="status_paused">Paused: nothing is being blurred.</string>
+    <string name="enabled">Blur pictures</string>
+
+    <string name="mode_title">What to blur</string>
+    <string name="mode_figure">Whole figure, when a head or most of a body is visible</string>
+    <string name="mode_face">Faces only</string>
+
+    <string name="size_title">Leave alone pictures smaller than</string>
+    <string name="size_tiny">Thumbnail size (blurs the most)</string>
+    <string name="size_small">Small</string>
+    <string name="size_medium">Medium</string>
+    <string name="closer">Look more closely: finds smaller figures on long pages, but uses about twice the battery</string>
+
+    <string name="tile_title">Quick pause</string>
+    <string name="tile_text">Add a tile to Quick Settings (swipe down from the top) to pause and resume blurring.</string>
+    <string name="add_tile">Add tile</string>
+    <string name="tile_on">On</string>
+    <string name="tile_paused">Paused</string>
+    <string name="tile_not_set_up">Tap to set up</string>
+
+    <string name="privacy_title">Privacy</string>
+    <string name="privacy_text">To find pictures, the app takes screenshots of the app you\'re using, a few times a second. They are checked on this phone and then discarded. Nothing is saved, and nothing is sent anywhere: the app has no internet access.</string>
+    <string name="about">Version %1$s · Free software (AGPL-3.0)\nhttps://github.com/meelash/hurmat-tasaaweer</string>
+
+    <string name="disclosure_title">Before you turn it on</string>
+    <string name="disclosure_text">Hurmat Tasaaweer uses Android\'s accessibility service to see the app you have open and cover pictures of people and animals.\n\nTo do this it:\n• takes screenshots of that app\'s window, a few times a second, and checks them for people and animals;\n• watches which app is open and when you scroll, to keep the blur in the right place.\n\nEverything happens on this phone. Screenshots are discarded after checking, nothing is stored, and nothing is sent anywhere. The app doesn\'t read your messages or act on your behalf.</string>
+    <string name="disclosure_agree">Agree</string>
+    <string name="disclosure_decline">Not now</string>
 </resources>

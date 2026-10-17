@@ -23,7 +23,7 @@ jobs:
         id: cache
         with:
           path: models
-          key: models-${{ hashFiles('packaging/requirements-models.txt', 'tools/export_models.sh') }}
+          key: models-v2-${{ hashFiles('packaging/requirements-models.txt', 'tools/export_models.sh') }}
       - uses: actions/setup-python@v5
         if: steps.cache.outputs.cache-hit != 'true'
         with:
@@ -34,7 +34,8 @@ jobs:
           pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
           pip install -r packaging/requirements-models.txt
           mkdir -p models && cd models
-          for m in yolo11s-seg yolo11s-pose; do yolo export model=$m.pt format=ncnn; done
+          # small: desktop; nano: Android
+          for m in yolo11s-seg yolo11s-pose yolo11n-seg yolo11n-pose; do yolo export model=$m.pt format=ncnn; done
           rm -f *.pt */model_ncnn.py
       - uses: actions/upload-artifact@v4
         with:
@@ -128,7 +129,9 @@ jobs:
         run: |
           dir=HurmatTasaaweer-gnome
           mkdir -p $dir
-          cp -r hurmat models extension LICENSE NOTICE.md README.md $dir/
+          mkdir -p $dir/models
+          cp -r hurmat extension LICENSE NOTICE.md README.md $dir/
+          cp -r models/yolo11s-seg_ncnn_model models/yolo11s-pose_ncnn_model $dir/models/
           cp packaging/gnome/* $dir/
           find $dir -name __pycache__ -prune -exec rm -rf {} +
           tar czf HurmatTasaaweer-linux-gnome.tar.gz $dir
@@ -170,9 +173,51 @@ jobs:
           mkdir -p ~/.config && printf '%s\n' "$COPR_CONFIG" > ~/.config/copr
           copr-cli build --nowait hurmat-tasaaweer dist/hurmat-tasaaweer-*.src.rpm
 
+  android:
+    needs: models
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # the version comes from the latest tag
+      - uses: actions/download-artifact@v4
+        with:
+          name: models
+          path: models
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install NDK and ncnn
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;28.2.13676358" "cmake;3.22.1" >/dev/null
+          android/fetch_deps.sh
+      # The release key comes from secrets (base64 of the .jks file, its
+      # password, alias and key password). Without them the APK is unsigned
+      # and isn't published.
+      - name: Build
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          HURMAT_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          HURMAT_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          HURMAT_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            export HURMAT_KEYSTORE="$RUNNER_TEMP/release.jks"
+          fi
+          cd android && ./gradlew assembleRelease --no-daemon -q
+          apk=app/build/outputs/apk/release/app-release.apk
+          [ -f "$apk" ] && mv "$apk" ../HurmatTasaaweer-android-arm64.apk || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: HurmatTasaaweer-android-arm64.apk
+          if-no-files-found: warn
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [desktop, gnome, fedora]
+    needs: [desktop, gnome, fedora, android]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

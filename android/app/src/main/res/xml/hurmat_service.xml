@@ -6,5 +6,6 @@
     android:accessibilityFlags="flagRetrieveInteractiveWindows"
     android:canRetrieveWindowContent="true"
     android:canTakeScreenshot="true"
+    android:settingsActivity="org.hurmat.tasaaweer.MainActivity"
     android:notificationTimeout="0"
     android:isAccessibilityTool="false" />

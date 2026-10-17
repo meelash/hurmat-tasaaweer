@@ -25,7 +25,7 @@ Everything runs on your own computer; nothing is sent anywhere.
 | **Windows 10 (2004+) / 11** | Untested | Small always-on-top windows showing a blurred copy |
 | **macOS 12+, Apple Silicon** | Untested | Same, as menu-bar app |
 | **Linux, X11 desktops** | Lightly tested | Same, per window |
-| Android | In development | |
+| **Android 14+, 64-bit** | Lightly tested (one phone) | Blurred copies attached to the open app's window |
 | iPhone | Not possible | iOS doesn't let apps see or cover other apps |
 
 The detector is a pair of YOLO11 models (outlines plus body pose), run with
@@ -65,6 +65,22 @@ tar xzf HurmatTasaaweer-linux-x11-x64.tar.gz
 
 Stop it with Ctrl+C. To start it at login, add it to your desktop's
 autostart settings.
+
+### Android
+
+Needs Android 14 or later on a 64-bit phone.
+
+1. Download `HurmatTasaaweer-android-arm64.apk` on the phone and open it.
+   Allow your browser to install apps if asked.
+2. Open **Hurmat Tasaaweer**, tap **Turn on**, and switch it on in the
+   accessibility settings. If Android calls it a restricted setting, the app
+   shows how to allow it (App info → ⋮ → Allow restricted settings).
+3. Settings (what to blur, size, pause) are in the app. A Quick Settings tile
+   pauses and resumes it.
+
+For updates, add `https://github.com/meelash/hurmat-tasaaweer` to
+[Obtainium](https://obtainium.imranr.dev/) (turn on "Include prereleases").
+The app has no internet permission; screenshots never leave the phone.
 
 ### Fedora (GNOME)
 

@@ -2,7 +2,9 @@
 # Install the app on a USB-connected phone, run the probe tests, or switch
 # between the probe service and the blurring service.
 #
-#   android/probe.sh install          build and install
+#   android/probe.sh release          build and install the release app (daily use;
+#                                     signed with the key in android/keystore.properties)
+#   android/probe.sh install          build and install the debug app, "Hurmat (dev)"
 #   android/probe.sh rate             screenshot speed (have an app open, e.g. Facebook)
 #   android/probe.sh overlay          is our overlay left out of the window's screenshot?
 #   android/probe.sh nodes            image descriptions the open app exposes
@@ -20,21 +22,28 @@ set -euo pipefail
 SELF="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 cd "$(dirname "$SELF")"
 export JAVA_HOME=${JAVA_HOME:-/usr/lib/jvm/temurin-21-jdk}
-PKG=org.hurmat.tasaaweer
+PKG=org.hurmat.tasaaweer.debug  # debug build
+NS=org.hurmat.tasaaweer
 
 case "${1:-}" in
+release)
+    ./gradlew assembleRelease -q
+    adb install -r app/build/outputs/apk/release/app-release.apk
+    adb shell am start -n $NS/$NS.MainActivity >/dev/null
+    echo "Installed. Finish setup on the phone."
+    ;;
 install)
-    ./gradlew assembleDebug -q
+    ./gradlew assembleDebug -q -Phurmat.allModels
     adb install -r app/build/outputs/apk/debug/app-debug.apk
-    adb shell am start -n $PKG/.MainActivity >/dev/null
-    echo "Installed. On the phone: enable 'Hurmat Tasaaweer (probe)' in Accessibility settings."
+    adb shell am start -n $PKG/$NS.MainActivity >/dev/null
+    echo "Installed. On the phone: enable 'Hurmat Tasaaweer (probe)' or 'Hurmat (dev)' in Accessibility settings."
     echo "If it's greyed out: Settings → Apps → Hurmat Tasaaweer → ⋮ → Allow restricted settings."
     ;;
 rate|overlay|nodes|mixed|scroll)
     wait=$([ "$1" = rate ] && echo 8 || echo 3)
     [ "$1" = overlay ] && wait=7
     adb logcat -c
-    adb shell am broadcast -a $PKG.PROBE --es test "$1" >/dev/null
+    adb shell am broadcast -a $NS.PROBE --es test "$1" >/dev/null
     if [ "$1" = scroll ]; then
         # Two flings up the screen, like a user scrolling the feed.
         sleep 0.5; adb shell input swipe 540 1900 540 900 250
@@ -47,7 +56,7 @@ blur|probe)
     svc=$([ "$1" = blur ] && echo HurmatService || echo ProbeService)
     # Retried: right after an install the setting can be reset.
     for _ in 1 2 3; do
-        adb shell settings put secure enabled_accessibility_services "$PKG/$PKG.$svc"
+        adb shell settings put secure enabled_accessibility_services "$PKG/$NS.$svc"
         adb shell settings put secure accessibility_enabled 1
         sleep 2
         adb shell dumpsys accessibility | grep -q "Bound services:{Service\[label=Hurmat" && { echo "$svc on"; exit 0; }
@@ -68,5 +77,5 @@ pull)
     adb pull "/sdcard/Android/data/$PKG/files/." probe-results/
     ;;
 *)
-    sed -n '2,9p' "$0"; exit 1 ;;
+    sed -n '2,20p' "$0"; exit 1 ;;
 esac

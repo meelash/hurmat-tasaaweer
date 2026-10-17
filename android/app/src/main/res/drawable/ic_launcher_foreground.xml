@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 108dp adaptive icon layer; the visible area is the middle 66dp. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- frame -->
+    <path android:fillColor="#F3EBDD"
+        android:pathData="M34,32h40a4,4 0,0 1,4 4v36a4,4 0,0 1,-4 4h-40a4,4 0,0 1,-4 -4v-36a4,4 0,0 1,4 -4z" />
+    <!-- figure, faint -->
+    <path android:fillColor="#B9C7C4"
+        android:pathData="M54,42a6,6 0,1 1,0 12a6,6 0,1 1,0 -12zM42,72c0,-9 5,-15 12,-15s12,6 12,15z" />
+    <!-- frosted bands over it -->
+    <path android:fillColor="#E4DCCB" android:fillAlpha="0.85"
+        android:pathData="M36,46h36v5h-36zM36,56h36v5h-36zM36,66h36v5h-36z" />
+</vector>

@@ -1,6 +1,7 @@
 package org.hurmat.tasaaweer
 
 import android.accessibilityservice.AccessibilityService
+import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.graphics.Rect
 import android.os.Handler
@@ -36,15 +37,20 @@ class HurmatService : AccessibilityService() {
 
     private lateinit var detector: Detector
     private var poseDetector: Detector? = null
-    private var mode = People.Mode.FIGURE
+    @Volatile private var mode = People.Mode.FIGURE
     private val tracker = Tracker()
     private var overlay: BlurOverlay? = null
     private var windowId = -1          // the app window being watched (main thread)
     @Volatile private var shotWindow = -1  // read by the worker
     @Volatile private var running = false
+    @Volatile private var paused = false
 
-    private var minSizePx = 0f
-    private var tileAspect = TILE_ASPECT
+    private lateinit var prefs: Prefs
+    private val config = java.util.Properties()
+    // Held here: SharedPreferences only keeps a weak reference to listeners.
+    private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> applyPrefs() }
+    @Volatile private var minSizePx = 0f
+    @Volatile private var tileAspect = TILE_ASPECT
     private var lastSamples: IntArray? = null  // worker: last checked frame's sample grid
     private var scrollSeq = 0L                  // main: count of scroll events seen
     private val scrolls = ArrayDeque<Scroll>()  // main: recent scroll events
@@ -52,15 +58,15 @@ class HurmatService : AccessibilityService() {
     private class Scroll(val seq: Long, val dx: Float, val dy: Float, val view: FloatArray)
 
     override fun onServiceConnected() {
-        // Settings for experiments, pushed from the computer (probe.sh set ...).
-        val config = java.util.Properties()
+        // Settings for experiments, pushed from the computer (probe.sh set ...);
+        // they override the user's settings.
         java.io.File(getExternalFilesDir(null), "config.properties").takeIf { it.exists() }
             ?.inputStream()?.use { config.load(it) }
+        prefs = Prefs(this)
+        prefs.prefs.registerOnSharedPreferenceChangeListener(prefsListener)
+        applyPrefs()
         val model = config.getProperty("model", MODEL)
-        mode = People.Mode.valueOf(config.getProperty("mode", "figure").uppercase())
         val poseModel = config.getProperty("poseModel", POSE_MODEL)
-        tileAspect = config.getProperty("tileAspect", TILE_ASPECT.toString()).toFloat()
-        minSizePx = config.getProperty("minSizeDp", MIN_SIZE_DP.toString()).toFloat() * resources.displayMetrics.density
         worker.post {
             val t = SystemClock.uptimeMillis()
             val gpu = config.getProperty("gpu", "false").toBoolean()
@@ -74,8 +80,24 @@ class HurmatService : AccessibilityService() {
         }
     }
 
+    /** Read the user's settings (main thread); takes effect from the next check. */
+    private fun applyPrefs() {
+        mode = config.getProperty("mode")?.let { People.Mode.valueOf(it.uppercase()) } ?: prefs.mode
+        val minDp = config.getProperty("minSizeDp")?.toFloat() ?: prefs.minSize.dp
+        minSizePx = minDp * resources.displayMetrics.density
+        tileAspect = config.getProperty("tileAspect")?.toFloat() ?: if (prefs.closer) CLOSER_TILE_ASPECT else TILE_ASPECT
+        worker.post { lastSamples = null }  // check again with the new settings
+        val pause = !prefs.enabled
+        if (pause != paused) {
+            paused = pause
+            if (pause) stopWatching() else syncWindow()
+            log(if (pause) "paused" else "resumed")
+        }
+    }
+
     override fun onDestroy() {
         running = false
+        if (::prefs.isInitialized) prefs.prefs.unregisterOnSharedPreferenceChangeListener(prefsListener)
         overlay?.destroy()
         workerThread.quitSafely()
         super.onDestroy()
@@ -93,22 +115,29 @@ class HurmatService : AccessibilityService() {
     // --- window tracking (main thread) ---
 
     private fun syncWindow() {
-        if (!running) return
+        if (!running || paused) return
         val win = windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
             .let { a -> a.firstOrNull { it.isActive } ?: a.firstOrNull { it.isFocused } ?: a.firstOrNull() }
         val id = win?.id ?: -1
         if (id == windowId) return
-        overlay?.destroy()
-        overlay = null
-        tracker.clear()
-        scrolls.clear()
+        stopWatching()
         windowId = id
         shotWindow = id
-        worker.post { lastSamples = null }
         if (id >= 0) {
             overlay = BlurOverlay { sc -> attachAccessibilityOverlayToWindow(id, sc) }
             log("watching window $id '${win?.title}'")
         }
+    }
+
+    /** Remove the blur and forget the window (main thread). */
+    private fun stopWatching() {
+        overlay?.destroy()
+        overlay = null
+        tracker.clear()
+        scrolls.clear()
+        windowId = -1
+        shotWindow = -1
+        worker.post { lastSamples = null }
     }
 
     private fun onScroll(event: AccessibilityEvent) {
@@ -287,7 +316,7 @@ class HurmatService : AccessibilityService() {
         // one go (shrunk ~4x); 1.3 splits it in two, for smaller figures at
         // about twice the cost.
         const val TILE_ASPECT = 2.5f
-        const val MIN_SIZE_DP = 64f      // figures smaller than this on screen are left alone
+        const val CLOSER_TILE_ASPECT = 1.3f
         const val SHOT_INTERVAL_MS = 340L  // Android allows one window screenshot per ~333 ms
         const val IDLE_MS = 1000L
         const val SAMPLE_W = 48

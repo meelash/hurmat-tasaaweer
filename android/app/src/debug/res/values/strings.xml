@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Hurmat (dev)</string>
+    <string name="probe_service_name">Hurmat Tasaaweer (probe)</string>
+    <string name="probe_service_description">Experimental: measures window screenshots and overlays, to blur images of living beings. Results go to the system log (tag Hurmat).</string>
+</resources>

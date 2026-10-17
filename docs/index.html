@@ -78,8 +78,9 @@
     <div class="card" data-os="linux">
       <h3>Linux, GNOME</h3>
       <div class="status">Used daily on GNOME 50</div>
-      <div class="req">GNOME on Wayland (Fedora, Ubuntu and others). Blurs inside the desktop itself.</div>
-      <a class="btn" data-asset="HurmatTasaaweer-linux-gnome.tar.gz" href="https://github.com/meelash/hurmat-tasaaweer/releases">Download</a>
+      <div class="req">GNOME on Wayland. Blurs inside the desktop itself. Fedora 44 has its own package.</div>
+      <a class="btn" data-asset-match="^hurmat-tasaaweer-.*\.fc44\.x86_64\.rpm$" href="https://github.com/meelash/hurmat-tasaaweer/releases">Fedora (.rpm)</a>
+      <a class="btn secondary" data-asset="HurmatTasaaweer-linux-gnome.tar.gz" href="https://github.com/meelash/hurmat-tasaaweer/releases">Other distributions</a>
     </div>
     <div class="card" data-os="linux">
       <h3>Linux, X11</h3>
@@ -87,12 +88,18 @@
       <div class="req">XFCE, Cinnamon, MATE, i3, KDE on X11 and other X11 desktops.</div>
       <a class="btn" data-asset="HurmatTasaaweer-linux-x11-x64.tar.gz" href="https://github.com/meelash/hurmat-tasaaweer/releases">Download</a>
     </div>
+    <div class="card" data-os="android">
+      <h3>Android</h3>
+      <div class="status">Lightly tested</div>
+      <div class="req">Android 14 or later, 64-bit phones. Blurs inside whichever app is open.</div>
+      <a class="btn" data-asset="HurmatTasaaweer-android-arm64.apk" href="https://github.com/meelash/hurmat-tasaaweer/releases">Download</a>
+    </div>
   </div>
   <div id="release"></div>
   <p>Installation steps for each are in the
     <a href="https://github.com/meelash/hurmat-tasaaweer#install">README</a>. The downloads aren't signed,
     so Windows and macOS show a warning the first time; the README explains how to get past it.
-    Android is in development. iPhones can't support this: iOS doesn't let apps see or cover other apps.</p>
+    iPhones can't support this: iOS doesn't let apps see or cover other apps.</p>
 
   <h2>How it works</h2>
   <ul>
@@ -123,8 +130,9 @@
 <script>
   // Highlight the visitor's platform.
   const ua = navigator.userAgent;
-  const os = /Windows/.test(ua) ? "windows" : /Mac OS X|Macintosh/.test(ua) && !/iPhone|iPad/.test(ua) ? "mac"
-           : /Linux/.test(ua) && !/Android/.test(ua) ? "linux" : null;
+  const os = /Android/.test(ua) ? "android" : /Windows/.test(ua) ? "windows"
+           : /Mac OS X|Macintosh/.test(ua) && !/iPhone|iPad/.test(ua) ? "mac"
+           : /Linux/.test(ua) ? "linux" : null;
   if (os) document.querySelectorAll(`.card[data-os="${os}"]`).forEach(c => c.classList.add("mine"));
 
   // Point the buttons at the newest release's files (pre-releases included,
@@ -136,6 +144,11 @@
       const assets = Object.fromEntries(rel.assets.map(a => [a.name, a.browser_download_url]));
       document.querySelectorAll("[data-asset]").forEach(a => {
         if (assets[a.dataset.asset]) a.href = assets[a.dataset.asset];
+      });
+      // Files whose names carry the version, like the Fedora package.
+      document.querySelectorAll("[data-asset-match]").forEach(a => {
+        const name = Object.keys(assets).find(n => new RegExp(a.dataset.assetMatch).test(n));
+        if (name) a.href = assets[name];
       });
       const el = document.getElementById("release");
       el.textContent = `Latest: ${rel.name || rel.tag_name}, ${new Date(rel.published_at).toLocaleDateString()}. `;

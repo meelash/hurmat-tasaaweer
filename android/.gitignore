@@ -7,3 +7,5 @@ probe-results/
 third_party/
 .cxx/
 .kotlin/
+keystore.properties
+*.jks
