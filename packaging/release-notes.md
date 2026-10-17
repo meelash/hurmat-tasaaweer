@@ -11,6 +11,7 @@
 | `HurmatTasaaweer-windows-x64.zip` | Windows 10 (version 2004 or later) and 11, 64-bit |
 | `HurmatTasaaweer-macos-arm64.zip` | macOS 12 or later on Apple Silicon (M1 and newer) |
 | `HurmatTasaaweer-linux-x11-x64.tar.gz` | Linux desktops running X11 (XFCE, Cinnamon, MATE, i3, KDE on X11) |
-| `HurmatTasaaweer-linux-gnome.tar.gz` | GNOME on Wayland (Fedora, Ubuntu and others) |
+| `hurmat-tasaaweer-*.fc44.x86_64.rpm` | Fedora 44 (GNOME on Wayland) |
+| `HurmatTasaaweer-linux-gnome.tar.gz` | GNOME on Wayland on other distributions (Ubuntu, Debian, Arch and others) |
 
 Install steps for each are in the [README](https://github.com/meelash/hurmat-tasaaweer#install).

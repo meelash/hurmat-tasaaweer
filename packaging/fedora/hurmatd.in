@@ -1,0 +1,6 @@
+#!/bin/sh
+# Start the detector from the packaged copy. Options are passed through
+# (hurmatd --help lists them).
+export PYTHONPATH=@APPDIR@:@APPDIR@/vendor
+export HURMAT_MODELS=${HURMAT_MODELS:-@MODELS@}
+exec /usr/bin/python3 -s -m hurmat.daemon "$@"

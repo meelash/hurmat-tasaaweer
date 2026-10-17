@@ -66,7 +66,21 @@ tar xzf HurmatTasaaweer-linux-x11-x64.tar.gz
 Stop it with Ctrl+C. To start it at login, add it to your desktop's
 autostart settings.
 
-### Linux, GNOME on Wayland
+### Fedora (GNOME)
+
+Download `hurmat-tasaaweer-<version>.fc44.x86_64.rpm` (Fedora 44), then:
+
+```sh
+sudo dnf install ./hurmat-tasaaweer-*.x86_64.rpm
+```
+
+Log out and back in once, then run
+`gnome-extensions enable hurmat-tasaaweer@hurmat`. The detector starts by
+itself at every login (`systemctl --user status hurmatd`). Remove it with
+`sudo dnf remove hurmat-tasaaweer`. To build the package yourself:
+`packaging/fedora/build.sh` (needs `rpm-build` and `python3-devel`).
+
+### Linux, GNOME on Wayland (other distributions)
 
 ```sh
 tar xzf HurmatTasaaweer-linux-gnome.tar.gz
@@ -83,7 +97,9 @@ by itself at every login. `./uninstall.sh` removes everything.
 All versions take the same options (`--help` lists them). For example,
 `--mode face` blurs only faces and `--min-size 80` ignores smaller figures.
 On GNOME, add options to the `ExecStart` line of
-`~/.config/systemd/user/hurmatd.service`.
+`~/.config/systemd/user/hurmatd.service`; with the Fedora package, put them in
+`~/.config/hurmat-tasaaweer/options` as `HURMATD_OPTIONS="--mode face"`, then
+`systemctl --user restart hurmatd`.
 
 The Windows, macOS and X11 versions have a self-test:
 `HurmatTasaaweer --self-test` (on macOS:

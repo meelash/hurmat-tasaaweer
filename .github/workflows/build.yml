@@ -137,9 +137,42 @@ jobs:
           name: linux-gnome
           path: HurmatTasaaweer-linux-gnome.tar.gz
 
+  fedora:
+    needs: models
+    runs-on: ubuntu-24.04
+    container: fedora:44
+    env:
+      COPR_CONFIG: ${{ secrets.COPR_CONFIG }}
+    steps:
+      - name: Install build tools
+        run: dnf -y -q install git rpm-build python3-devel python3-pip systemd-rpm-macros tar gzip
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # build.sh names the version after the latest tag
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - uses: actions/download-artifact@v4
+        with:
+          name: models
+          path: models
+      - name: Build
+        run: packaging/fedora/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fedora
+          path: dist/hurmat-tasaaweer-*.rpm
+      # With a COPR_CONFIG secret (the contents of ~/.config/copr from
+      # https://copr.fedorainfracloud.org/api/), releases are also built in
+      # COPR, so `dnf upgrade` picks them up.
+      - name: Submit to COPR
+        if: startsWith(github.ref, 'refs/tags/v') && env.COPR_CONFIG != ''
+        run: |
+          dnf -y -q install copr-cli
+          mkdir -p ~/.config && printf '%s\n' "$COPR_CONFIG" > ~/.config/copr
+          copr-cli build --nowait hurmat-tasaaweer dist/hurmat-tasaaweer-*.src.rpm
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [desktop, gnome]
+    needs: [desktop, gnome, fedora]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -168,4 +201,4 @@ jobs:
             done
           } > notes.md
           gh release create "$GITHUB_REF_NAME" --prerelease --title "$GITHUB_REF_NAME (untested pre-release)" \
-            --notes-file notes.md artifacts/HurmatTasaaweer-*
+            --notes-file notes.md artifacts/HurmatTasaaweer-* artifacts/hurmat-tasaaweer-*.x86_64.rpm
