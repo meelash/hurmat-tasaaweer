@@ -1,4 +1,5 @@
-> **Untested pre-release.** Only the GNOME version has been used day to day (on Fedora, GNOME 50).
+> **Untested pre-release.** Only the GNOME version (on Fedora, GNOME 50) and the Android version
+> (on one phone) have been used day to day.
 > The Windows, macOS and X11 versions have only passed automatic checks on build machines.
 > They may not work at all on your computer. If you try one, please
 > [send a test report](https://github.com/meelash/hurmat-tasaaweer/issues/new?template=test-report.yml),
