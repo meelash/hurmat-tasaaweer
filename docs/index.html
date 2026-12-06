@@ -3,131 +3,409 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hurmat Tasaaweer</title>
-<meta name="description" content="Blurs pictures of people and animals everywhere on your screen, on your own computer.">
+<title>Hurmat Tasaaweer: blur pictures of living beings on your phone and computer</title>
+<meta name="description" content="Blurs pictures of people and animals in every app on your phone or computer, to help guard the gaze. Free, open source, and private: everything stays on your device.">
+<meta property="og:title" content="Hurmat Tasaaweer حرمة التصاوير">
+<meta property="og:description" content="Blurs pictures of people and animals in every app, to help guard the gaze. Free, open source, runs on your own device.">
+<meta property="og:image" content="https://meelash.github.io/hurmat-tasaaweer/img/og.jpg">
+<meta name="theme-color" content="#0e2b25">
+<link rel="icon" href="img/mark.svg" type="image/svg+xml">
 <style>
+  @font-face { font-family: "Aref Ruqaa"; font-weight: 700; font-display: swap;
+               src: url(fonts/aref-ruqaa-name.woff2) format("woff2"); }
+  @font-face { font-family: "Fraunces"; font-weight: 100 900; font-display: swap;
+               src: url(fonts/fraunces-latin.woff2) format("woff2"); }
+
   :root {
-    --bg: #f7f6f2; --fg: #1d2420; --muted: #5b6660; --card: #ffffff; --line: #e2e0d8;
-    --accent: #1f6b4f; --accent-fg: #ffffff; --warn-bg: #fff4d6; --warn-line: #e8c463; --warn-fg: #5a4300;
+    --night: #0e2b25; --night-2: #143a31; --gold: #d6b25e; --gold-soft: #ead8a6;
+    --bg: #f7f2e8; --fg: #1b2420; --muted: #5d6862; --card: #fffdf8; --line: #e6ddc9;
+    --accent: #1f6b4f; --accent-fg: #fff; --chip: #eaf3ee;
+    --warn-bg: #fff4d6; --warn-line: #e8c463; --warn-fg: #5a4300;
+    --display: "Fraunces", Georgia, serif;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #141816; --fg: #e8ece9; --muted: #a2ada7; --card: #1c2220; --line: #2c3430;
-      --accent: #5cc496; --accent-fg: #0f1a15; --warn-bg: #2e2810; --warn-line: #7a6420; --warn-fg: #f2dc9a;
+      --bg: #101614; --fg: #e8ece9; --muted: #a2ada7; --card: #18201d; --line: #29332f;
+      --accent: #5cc496; --accent-fg: #0f1a15; --chip: #1b2c25;
+      --warn-bg: #2e2810; --warn-line: #7a6420; --warn-fg: #f2dc9a;
     }
   }
   * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
   body { margin: 0; background: var(--bg); color: var(--fg);
          font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  main { max-width: 860px; margin: 0 auto; padding: 48px 16px 64px; }
-  h1 { font-size: 2.3rem; line-height: 1.15; margin: 0 0 8px; letter-spacing: -0.01em; }
-  h1 .ar { display: block; font-size: 1.5rem; color: var(--muted); font-weight: 500; margin-top: 6px; }
-  h2 { font-size: 1.3rem; margin: 48px 0 12px; }
-  p.lead { font-size: 1.15rem; color: var(--muted); margin: 12px 0 24px; max-width: 640px; }
   a { color: var(--accent); }
-  .warn { background: var(--warn-bg); border: 1px solid var(--warn-line); color: var(--warn-fg);
-          border-radius: 10px; padding: 14px 18px; margin: 24px 0; }
-  .warn strong { display: block; margin-bottom: 4px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px;
-          display: flex; flex-direction: column; gap: 6px; }
-  .card.mine { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-  .card h3 { margin: 0; font-size: 1.05rem; }
-  .card .status { font-size: 0.85rem; color: var(--muted); }
-  .card .req { font-size: 0.9rem; color: var(--muted); flex: 1; }
-  .btn { display: inline-block; text-align: center; background: var(--accent); color: var(--accent-fg);
-         text-decoration: none; border-radius: 8px; padding: 9px 14px; font-weight: 600; margin-top: 6px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+  h2 { font: 700 clamp(1.8rem, 3.5vw, 2.5rem)/1.15 var(--display); letter-spacing: -0.015em; margin: 0 0 12px; }
+  h3 { font: 650 1.2rem/1.3 var(--display); margin: 0; }
+  .kicker { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+  .sub { color: var(--muted); font-size: 1.1rem; max-width: 640px; margin: 0 0 36px; }
+  section { padding: 88px 0; }
+
+  /* --- Hero --- */
+  .hero { position: relative; overflow: hidden; color: #f3efe4;
+          background: radial-gradient(1200px 600px at 75% 10%, #1d5246 0%, transparent 60%),
+                      linear-gradient(160deg, var(--night) 0%, var(--night-2) 100%); }
+  .hero::before { content: ""; position: absolute; inset: 0; opacity: 0.09;
+                  background: url(img/pattern.svg) 0 0 / 96px 96px; }
+  .hero .intro { position: relative; display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 40px;
+                align-items: center; padding-top: 56px; padding-bottom: 72px; }
+  nav { position: relative; display: flex; align-items: center; gap: 22px; padding-top: 20px; font-size: 0.95rem; }
+  nav .brand { display: flex; align-items: center; gap: 10px; color: #f3efe4; text-decoration: none; font-weight: 700; margin-right: auto; }
+  nav .brand img { width: 30px; height: 30px; }
+  nav a { color: #d9e4dd; text-decoration: none; }
+  nav a:hover { color: #fff; }
+  .ar { font-family: "Aref Ruqaa", serif; font-weight: 700; color: var(--gold);
+        font-size: clamp(3.2rem, 8vw, 5.6rem); line-height: 1.25; margin: 0; direction: rtl; text-align: left; }
+  .hero h1 { font: 700 clamp(2.2rem, 5vw, 3.6rem)/1.08 var(--display); letter-spacing: -0.02em; margin: 6px 0 18px; }
+  .hero h1 em { font-style: italic; color: var(--gold-soft); }
+  .hero p.lead { font-size: 1.2rem; color: #cfdcd4; max-width: 560px; margin: 0 0 28px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .btn { display: inline-flex; align-items: center; gap: 10px; background: var(--accent); color: var(--accent-fg);
+         text-decoration: none; border-radius: 12px; padding: 12px 20px; font-weight: 700; border: 0; }
+  .btn svg { width: 20px; height: 20px; }
+  .btn.gold { background: var(--gold); color: #1d1606; box-shadow: 0 8px 24px -8px rgba(214,178,94,0.6); }
+  .btn.gold:hover { background: #e2c172; }
+  .btn.ghost { background: transparent; color: #f3efe4; border: 1px solid rgba(243,239,228,0.35); }
+  .btn.ghost:hover { border-color: #f3efe4; }
   .btn.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
-  ul { padding-left: 1.2em; }
-  li { margin: 4px 0; }
-  code { background: var(--card); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; font-size: 0.92em; }
-  footer { margin-top: 56px; color: var(--muted); font-size: 0.9rem; border-top: 1px solid var(--line); padding-top: 16px; }
-  #release { font-size: 0.9rem; color: var(--muted); margin-top: 8px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; }
+  .badges span { font-size: 0.85rem; padding: 5px 12px; border-radius: 99px; color: #dbe7df;
+                 background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); }
+  #release { font-size: 0.85rem; color: #a9bbb1; margin-top: 14px; min-height: 1.4em; }
+  #release a { color: var(--gold-soft); }
+
+  /* Phone */
+  .stage { position: relative; display: grid; place-items: center; }
+  .glow { position: absolute; width: 380px; height: 380px; border-radius: 50%;
+          background: radial-gradient(circle, rgba(214,178,94,0.35), transparent 65%); filter: blur(20px); }
+  .phone { position: relative; width: min(300px, 70vw); aspect-ratio: 1080 / 2640; border-radius: 42px;
+           background: #0a0a0a; padding: 10px; box-shadow: 0 40px 80px -30px rgba(0,0,0,0.7), 0 0 0 1px rgba(255,255,255,0.08) inset;
+           transform: rotate(-3deg); }
+  .phone .screen { position: relative; width: 100%; height: 100%; border-radius: 33px; overflow: hidden; background: #eef0f2; }
+  .phone .screen img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0;
+                       transition: opacity 0.9s ease; }
+  .phone .screen img.on { opacity: 1; }
+  .tag { position: absolute; z-index: 2; background: #fffdf8; color: #1b2420; font-size: 0.82rem; font-weight: 650;
+         padding: 8px 12px; border-radius: 12px; box-shadow: 0 12px 30px -10px rgba(0,0,0,0.45);
+         display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .tag i { width: 10px; height: 10px; border-radius: 50%; background: var(--gold); flex: none; }
+  .tag.t1 { top: 22%; left: -6%; } .tag.t2 { bottom: 24%; right: -8%; }
+  .tag.t2 i { background: #3fae7f; }
+
+  /* --- Gallery --- */
+  .gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; align-items: start; }
+  .sharp { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 28px; align-self: stretch; }
+  .sharp ul { list-style: none; padding: 0; margin: 16px 0; }
+  .sharp li { padding: 10px 0 10px 34px; border-bottom: 1px solid var(--line); position: relative; }
+  .sharp li::before { content: ""; position: absolute; left: 0; top: 12px; width: 20px; height: 20px; border-radius: 50%;
+                      background: var(--chip) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 10.5l3 3 6-7' fill='none' stroke='%231f6b4f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 20px no-repeat; }
+  .sharp p { color: var(--muted); font-size: 0.95rem; margin: 0; }
+  .shot { margin: 0; }
+  .shot .frame { border-radius: 26px; background: #0a0a0a; padding: 6px; box-shadow: 0 24px 50px -30px rgba(0,0,0,0.5); }
+  .shot img { display: block; width: 100%; border-radius: 21px; aspect-ratio: 1080 / 1900; object-fit: cover; object-position: top; }
+  .shot figcaption { margin-top: 14px; font-size: 0.95rem; color: var(--muted); }
+  .shot figcaption b { display: block; color: var(--fg); font-family: var(--display); font-size: 1.05rem; }
+  .note { font-size: 0.9rem; color: var(--muted); margin-top: 24px; }
+
+  /* --- Features --- */
+  .feat { background: var(--card); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .f { padding: 24px; border-radius: 18px; background: var(--bg); border: 1px solid var(--line); }
+  .f .ic { width: 44px; height: 44px; border-radius: 12px; background: var(--chip); color: var(--accent);
+           display: grid; place-items: center; margin-bottom: 14px; }
+  .f .ic svg { width: 24px; height: 24px; }
+  .f p { margin: 6px 0 0; color: var(--muted); font-size: 0.97rem; }
+
+  /* --- Android --- */
+  .android { display: grid; grid-template-columns: 0.8fr 1.2fr; gap: 56px; align-items: center; }
+  .android .shot { max-width: 320px; justify-self: center; }
+  .steps { list-style: none; padding: 0; margin: 0 0 28px; counter-reset: s; }
+  .steps li { counter-increment: s; position: relative; padding: 0 0 22px 58px; }
+  .steps li::before { content: counter(s); position: absolute; left: 0; top: -2px; width: 40px; height: 40px; border-radius: 50%;
+                      background: var(--accent); color: var(--accent-fg); display: grid; place-items: center;
+                      font: 700 1.1rem var(--display); }
+  .steps li b { display: block; font-size: 1.05rem; }
+  .steps li span { color: var(--muted); }
+  .req { font-size: 0.92rem; color: var(--muted); margin-top: 14px; }
+
+  /* --- Platforms --- */
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px;
+          display: flex; flex-direction: column; gap: 8px; }
+  .card.mine { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .card .status { font-size: 0.8rem; font-weight: 700; align-self: flex-start; padding: 3px 10px; border-radius: 99px;
+                  background: var(--chip); color: var(--accent); }
+  .card .status.untested { background: var(--warn-bg); color: var(--warn-fg); }
+  .card .req { flex: 1; margin: 0; }
+  .card .btn { justify-content: center; padding: 10px 14px; margin-top: 4px; }
+  .warn { background: var(--warn-bg); border: 1px solid var(--warn-line); color: var(--warn-fg);
+          border-radius: 14px; padding: 16px 20px; margin: 0 0 28px; }
+  .warn strong { display: block; margin-bottom: 4px; }
+
+  /* --- Testing / footer --- */
+  .test { background: linear-gradient(160deg, var(--night) 0%, var(--night-2) 100%); color: #f3efe4; position: relative; overflow: hidden; }
+  .test::before { content: ""; position: absolute; inset: 0; opacity: 0.07; background: url(img/pattern.svg) 0 0 / 96px 96px; }
+  .test .wrap { position: relative; display: grid; grid-template-columns: 1.3fr 0.7fr; gap: 40px; align-items: center; }
+  .test h2 { color: #fff; }
+  .test p { color: #cfdcd4; }
+  .test code { background: rgba(255,255,255,0.08); border-radius: 5px; padding: 1px 6px; }
+  .known { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+  .known li { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  .known li b { display: block; }
+  .known li span { color: var(--muted); font-size: 0.95rem; }
+  footer { padding: 40px 0 56px; color: var(--muted); font-size: 0.9rem; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+  footer p { margin: 0; flex-basis: 100%; }
+
+  @media (max-width: 900px) {
+    .hero .intro, .android, .test .wrap { grid-template-columns: 1fr; }
+    .hero .intro { padding-top: 32px; }
+    .stage { margin-top: 12px; }
+    .gallery { grid-template-columns: 1fr 1fr; }
+    .sharp { grid-column: 1 / -1; }
+    .features { grid-template-columns: 1fr 1fr; }
+    nav a:not(.brand) { display: none; }
+    section { padding: 64px 0; }
+  }
+  @media (max-width: 560px) {
+    .features { grid-template-columns: 1fr; }
+    .gallery { grid-template-columns: 1fr; }
+    .gallery .shot { max-width: 320px; justify-self: center; }
+    .tag.t1 { left: 0; } .tag.t2 { right: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .phone .screen img { transition: none; }
+  }
 </style>
 </head>
 <body>
+
+<header class="hero">
+  <nav class="wrap" aria-label="Main">
+    <a class="brand" href="#"><img src="img/mark.svg" alt="">Hurmat Tasaaweer</a>
+    <a href="#see">See it</a>
+    <a href="#android">Android</a>
+    <a href="#download">All platforms</a>
+    <a href="https://github.com/meelash/hurmat-tasaaweer">Source</a>
+  </nav>
+  <div class="wrap intro">
+    <div>
+      <p class="ar" lang="ar">حرمة التصاوير</p>
+      <h1>Guard your gaze, <em>in every app.</em></h1>
+      <p class="lead">Hurmat Tasaaweer blurs pictures of people and animals wherever they appear on your
+        phone or computer: feeds, news, shopping, browsers. The text and buttons around them stay sharp,
+        so you can keep using your device as normal.</p>
+      <div class="cta">
+        <a class="btn gold" id="hero-android" data-asset="HurmatTasaaweer-android-arm64.apk"
+           href="https://github.com/meelash/hurmat-tasaaweer/releases">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.6 9.48l1.84-3.18a.38.38 0 00-.66-.38l-1.86 3.22a11.4 11.4 0 00-9.84 0L5.22 5.92a.38.38 0 10-.66.38L6.4 9.48A10.8 10.8 0 001 18h22a10.8 10.8 0 00-5.4-8.52zM7 15.25a1.25 1.25 0 110-2.5 1.25 1.25 0 010 2.5zm10 0a1.25 1.25 0 110-2.5 1.25 1.25 0 010 2.5z"/></svg>
+          Get it for Android
+        </a>
+        <a class="btn ghost" href="#download">Windows, Mac &amp; Linux</a>
+      </div>
+      <div class="badges">
+        <span>Free &amp; open source</span>
+        <span>Works offline, nothing sent anywhere</span>
+        <span>Every app, not just the browser</span>
+      </div>
+      <div id="release"></div>
+    </div>
+    <div class="stage" aria-label="Screenshots of the Android app at work">
+      <div class="glow"></div>
+      <div class="phone"><div class="screen" id="reel">
+        <img class="on" src="img/android-feed.webp" alt="A community feed on Android: the market vendors are blurred, the post's text and the basil photo below are sharp.">
+        <img src="img/android-elk.webp" alt="An elk in a meadow, blurred, between sharp post captions." loading="lazy">
+        <img src="img/android-settings.webp" alt="The app's settings screen." loading="lazy">
+      </div></div>
+      <div class="tag t1"><i></i>Person blurred</div>
+      <div class="tag t2"><i></i>Text stays sharp</div>
+    </div>
+  </div>
+</header>
+
 <main>
-  <h1>Hurmat Tasaaweer <span class="ar" lang="ar" dir="rtl">حرمة التصاوير</span></h1>
-  <p class="lead">Blurs pictures of people and animals everywhere on your screen, in every app,
-    to help guard the gaze. Text and buttons around them stay readable, and very small images
-    are left alone. It runs entirely on your own computer; nothing is sent anywhere.</p>
-
-  <div class="warn" role="note">
-    <strong>Early, untested software.</strong>
-    Only the GNOME version has been used day to day. The Windows, macOS and X11 versions have
-    passed automatic checks on build machines but have not been tried by a person, and may not
-    work at all. If you try one, please
-    <a href="https://github.com/meelash/hurmat-tasaaweer/issues/new?template=test-report.yml">send a test report</a>,
-    whether it worked or not. The author will work with willing testers to fix what they find.
-  </div>
-
-  <h2>Download</h2>
-  <div class="grid">
-    <div class="card" data-os="windows">
-      <h3>Windows</h3>
-      <div class="status">Untested</div>
-      <div class="req">Windows 10 (version 2004 or later) or 11, 64-bit.</div>
-      <a class="btn" data-asset="HurmatTasaaweer-windows-x64.zip" href="https://github.com/meelash/hurmat-tasaaweer/releases">Download</a>
+  <section id="see">
+    <div class="wrap">
+      <div class="kicker">See it at work</div>
+      <h2>Only the living beings are blurred.</h2>
+      <p class="sub">The blur follows each figure's outline. Captions, buttons, prices and pictures of
+        everything else stay exactly as they were.</p>
+      <div class="gallery">
+        <figure class="shot"><div class="frame"><img src="img/android-feed.webp" alt="Feed with two blurred market vendors above a sharp photo of basil." loading="lazy"></div>
+          <figcaption><b>People in your feed</b>Both vendors are blurred; the post text and the basil below are left alone.</figcaption></figure>
+        <figure class="shot"><div class="frame"><img src="img/android-elk.webp" alt="Blurred elk in a meadow, and the start of a blurred cat photo below." loading="lazy"></div>
+          <figcaption><b>Animals too</b>Wildlife and pets as well as people, with every caption still readable.</figcaption></figure>
+        <div class="sharp">
+          <h3>What stays sharp</h3>
+          <ul>
+            <li>Text, captions and comments</li>
+            <li>Buttons, menus and prices</li>
+            <li>Food, plants and landscapes</li>
+            <li>Products, places and things</li>
+            <li>Icons and tiny thumbnails</li>
+          </ul>
+          <p>It's built to cover only what needs covering, so the rest of your phone works as normal.</p>
+        </div>
+      </div>
+      <p class="note">Real screenshots from an Android phone running the app, on a demo page made with
+        public-domain photos. Like any detector it sometimes misses a figure; see <a href="#limits">what it can't do yet</a>.</p>
     </div>
-    <div class="card" data-os="mac">
-      <h3>macOS</h3>
-      <div class="status">Untested</div>
-      <div class="req">macOS 12 or later on Apple Silicon (M1 and newer). Needs the Screen Recording permission.</div>
-      <a class="btn" data-asset="HurmatTasaaweer-macos-arm64.zip" href="https://github.com/meelash/hurmat-tasaaweer/releases">Download</a>
-    </div>
-    <div class="card" data-os="linux">
-      <h3>Linux, GNOME</h3>
-      <div class="status">Used daily on GNOME 50</div>
-      <div class="req">GNOME on Wayland. Blurs inside the desktop itself. Fedora 44 has its own package.</div>
-      <a class="btn" data-asset-match="^hurmat-tasaaweer-.*\.fc44\.x86_64\.rpm$" href="https://github.com/meelash/hurmat-tasaaweer/releases">Fedora (.rpm)</a>
-      <a class="btn secondary" data-asset="HurmatTasaaweer-linux-gnome.tar.gz" href="https://github.com/meelash/hurmat-tasaaweer/releases">Other distributions</a>
-    </div>
-    <div class="card" data-os="linux">
-      <h3>Linux, X11</h3>
-      <div class="status">Lightly tested</div>
-      <div class="req">XFCE, Cinnamon, MATE, i3, KDE on X11 and other X11 desktops.</div>
-      <a class="btn" data-asset="HurmatTasaaweer-linux-x11-x64.tar.gz" href="https://github.com/meelash/hurmat-tasaaweer/releases">Download</a>
-    </div>
-    <div class="card" data-os="android">
-      <h3>Android</h3>
-      <div class="status">Lightly tested</div>
-      <div class="req">Android 14 or later, 64-bit phones. Blurs inside whichever app is open.</div>
-      <a class="btn" data-asset="HurmatTasaaweer-android-arm64.apk" href="https://github.com/meelash/hurmat-tasaaweer/releases">Download</a>
-    </div>
-  </div>
-  <div id="release"></div>
-  <p>Installation steps for each are in the
-    <a href="https://github.com/meelash/hurmat-tasaaweer#install">README</a>. The downloads aren't signed,
-    so Windows and macOS show a warning the first time; the README explains how to get past it.
-    iPhones can't support this: iOS doesn't let apps see or cover other apps.</p>
+  </section>
 
-  <h2>How it works</h2>
-  <ul>
-    <li>A detection model looks at what's on screen and outlines each person and animal.
-      It runs on your graphics card where possible.</li>
-    <li>A person is blurred when a head or most of a body is visible; a hand or legs alone are
-      left alone. A faces-only mode is available.</li>
-    <li>The blur follows each figure's outline, so nearby text and buttons stay sharp.
-      Pictures smaller than about 48 pixels are left alone.</li>
-    <li>Blurring appears within about 0.1–0.2 seconds of a new picture on GNOME;
-      the other versions are slower.</li>
-  </ul>
+  <section class="feat">
+    <div class="wrap">
+      <div class="kicker">How it helps</div>
+      <h2>Built to stay out of your way.</h2>
+      <p class="sub">It works quietly in the background, in whichever app you're using.</p>
+      <div class="features">
+        <div class="f"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M3 9h18M9 21V9"/></svg></div>
+          <h3>Every app</h3><p>Social media, news, shopping, messaging and browsers. If it's on your screen, it's checked.</p></div>
+        <div class="f"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 100 18 9 9 0 000-18z"/><path d="M12 7c2 2 2 8 0 10M8 12h8"/></svg></div>
+          <h3>Follows the outline</h3><p>Only the figure is blurred, not the whole picture or the page, so you can still read and tap everything around it.</p></div>
+        <div class="f"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg></div>
+          <h3>Private by design</h3><p>Everything runs on your own device. The Android app doesn't even have internet access.</p></div>
+        <div class="f"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0114 0"/></svg></div>
+          <h3>Whole figure or faces only</h3><p>Blur a person when a head or most of a body shows, or choose to blur only faces.</p></div>
+        <div class="f"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M14 7h7M3 17h7"/></svg></div>
+          <h3>Tiny images left alone</h3><p>Small thumbnails and icons aren't touched. You choose how small is small enough.</p></div>
+        <div class="f"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg></div>
+          <h3>Pause in one tap</h3><p>A Quick Settings tile on Android, and a toggle on GNOME, pause blurring and turn it back on.</p></div>
+      </div>
+    </div>
+  </section>
 
-  <h2>Help test it</h2>
-  <p>Testers are needed most on <strong>Windows</strong>, <strong>macOS</strong> and <strong>X11</strong> desktops.
-    Install it, use your computer normally for a while, then
-    <a href="https://github.com/meelash/hurmat-tasaaweer/issues/new?template=test-report.yml">fill in a test report</a>.
-    The Windows, macOS and X11 versions have a built-in self-test (<code>--self-test</code>) whose output helps a lot.
-    Please describe problem images in words rather than attaching screenshots of them.</p>
-  <a class="btn secondary" href="https://github.com/meelash/hurmat-tasaaweer/issues/new?template=test-report.yml">Send a test report</a>
+  <section id="android">
+    <div class="wrap android">
+      <figure class="shot"><div class="frame"><img src="img/android-settings.webp" alt="The Hurmat Tasaaweer app's settings screen: blurring on, what to blur, minimum size, quick pause tile." loading="lazy"></div></figure>
+      <div>
+        <div class="kicker">Android</div>
+        <h2>On your phone in three steps.</h2>
+        <p class="sub">The phone is where most pictures are seen, and the Android app blurs them in any app you open.</p>
+        <ol class="steps">
+          <li><b>Download the app</b><span>Open the downloaded file on your phone. If asked, allow your browser to install apps.</span></li>
+          <li><b>Turn it on</b><span>Open Hurmat Tasaaweer, tap <em>Turn on</em> and switch it on in Accessibility.
+            If Android calls it a restricted setting, the app shows you how to allow it
+            (App info → ⋮ → Allow restricted settings).</span></li>
+          <li><b>Make it yours</b><span>Choose what to blur and how small a picture can be before it's left alone,
+            and add the Quick Settings tile for pausing.</span></li>
+        </ol>
+        <div class="cta">
+          <a class="btn" data-asset="HurmatTasaaweer-android-arm64.apk" href="https://github.com/meelash/hurmat-tasaaweer/releases">Download for Android</a>
+        </div>
+        <p class="req">Android 14 or later, 64-bit phones. Keep it up to date with
+          <a href="https://obtainium.imranr.dev/">Obtainium</a>: add <code>https://github.com/meelash/hurmat-tasaaweer</code>
+          and turn on "Include prereleases". iPhones can't support this: iOS doesn't let apps see or cover other apps.</p>
+      </div>
+    </div>
+  </section>
 
-  <footer>
-    Free and open source under the AGPL-3.0 ·
-    <a href="https://github.com/meelash/hurmat-tasaaweer">Source code</a> ·
-    Detection models by <a href="https://github.com/ultralytics/ultralytics">Ultralytics</a> (AGPL-3.0)
-  </footer>
+  <section id="download" class="feat">
+    <div class="wrap">
+      <div class="kicker">All platforms</div>
+      <h2>Also on your computer.</h2>
+      <p class="sub">The same blurring for desktop apps, browsers and videos.</p>
+      <div class="warn" role="note">
+        <strong>Early software: please help test it.</strong>
+        Only the GNOME and Android versions are used day to day. The Windows, macOS and X11 versions have passed
+        automatic checks on build machines but haven't been tried by a person yet, and may not work at all.
+      </div>
+      <div class="grid">
+        <div class="card" data-os="android">
+          <h3>Android</h3>
+          <span class="status">Lightly tested</span>
+          <p class="req">Android 14 or later, 64-bit phones. Blurs inside whichever app is open.</p>
+          <a class="btn" data-asset="HurmatTasaaweer-android-arm64.apk" href="https://github.com/meelash/hurmat-tasaaweer/releases">Download</a>
+        </div>
+        <div class="card" data-os="linux">
+          <h3>Linux, GNOME</h3>
+          <span class="status">Used daily on GNOME 50</span>
+          <p class="req">GNOME on Wayland. Blurs inside the desktop itself. Fedora 44 has its own package.</p>
+          <a class="btn" data-asset-match="^hurmat-tasaaweer-.*\.fc44\.x86_64\.rpm$" href="https://github.com/meelash/hurmat-tasaaweer/releases">Fedora (.rpm)</a>
+          <a class="btn secondary" data-asset="HurmatTasaaweer-linux-gnome.tar.gz" href="https://github.com/meelash/hurmat-tasaaweer/releases">Other distributions</a>
+        </div>
+        <div class="card" data-os="windows">
+          <h3>Windows</h3>
+          <span class="status untested">Untested</span>
+          <p class="req">Windows 10 (version 2004 or later) or 11, 64-bit.</p>
+          <a class="btn" data-asset="HurmatTasaaweer-windows-x64.zip" href="https://github.com/meelash/hurmat-tasaaweer/releases">Download</a>
+        </div>
+        <div class="card" data-os="mac">
+          <h3>macOS</h3>
+          <span class="status untested">Untested</span>
+          <p class="req">macOS 12 or later on Apple Silicon (M1 and newer). Needs the Screen Recording permission.</p>
+          <a class="btn" data-asset="HurmatTasaaweer-macos-arm64.zip" href="https://github.com/meelash/hurmat-tasaaweer/releases">Download</a>
+        </div>
+        <div class="card" data-os="linux">
+          <h3>Linux, X11</h3>
+          <span class="status">Lightly tested</span>
+          <p class="req">XFCE, Cinnamon, MATE, i3, KDE on X11 and other X11 desktops.</p>
+          <a class="btn" data-asset="HurmatTasaaweer-linux-x11-x64.tar.gz" href="https://github.com/meelash/hurmat-tasaaweer/releases">Download</a>
+        </div>
+      </div>
+      <p class="req">Installation steps for each are in the
+        <a href="https://github.com/meelash/hurmat-tasaaweer#install">README</a>. The downloads aren't signed,
+        so Windows and macOS show a warning the first time; the README explains how to get past it.</p>
+    </div>
+  </section>
+
+  <section id="limits">
+    <div class="wrap">
+      <div class="kicker">Good to know</div>
+      <h2>What it can't do yet.</h2>
+      <p class="sub">It's honest work in progress. These are the main limits today.</p>
+      <ul class="known">
+        <li><b>New pictures can show for a moment before they're blurred.</b>
+          <span>Each new screen has to be checked first: about a tenth of a second on GNOME, and up to about a second on Android.</span></li>
+        <li><b>It misses some figures.</b>
+          <span>People seen from behind, partly hidden or in busy group shots are sometimes missed, and close-up faces and cartoons are weak spots.</span></li>
+        <li><b>Some apps block it.</b>
+          <span>Apps that forbid screenshots, such as some banking and streaming apps, can't be checked on Android.</span></li>
+        <li><b>Occasional false blurs.</b>
+          <span>Now and then something that isn't a living being gets blurred, like a paper bag that looks like a person.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="test">
+    <div class="wrap">
+      <div>
+        <div class="kicker" style="color:var(--gold)">Help test it</div>
+        <h2>Try it and tell us how it went.</h2>
+        <p>Testers are needed most on <b>Windows</b>, <b>macOS</b>, <b>X11</b> desktops and more <b>Android phones</b>.
+          Install it, use your device normally for a while, then fill in a short test report, whether it worked or not.
+          The desktop versions have a built-in self-test (<code>--self-test</code>) whose output helps a lot.
+          Please describe problem images in words rather than attaching screenshots of them.</p>
+      </div>
+      <div><a class="btn gold" href="https://github.com/meelash/hurmat-tasaaweer/issues/new?template=test-report.yml">Send a test report</a></div>
+    </div>
+  </section>
 </main>
+
+<footer>
+  <div class="wrap">
+    <span>Free and open source under the AGPL-3.0</span>
+    <a href="https://github.com/meelash/hurmat-tasaaweer">Source code</a>
+    <span>Detection models by <a href="https://github.com/ultralytics/ultralytics">Ultralytics</a> (AGPL-3.0)</span>
+    <p>Demo photos in the screenshots are public domain (U.S. Department of Agriculture, U.S. National Park Service,
+      U.S. Fish and Wildlife Service, via <a href="https://commons.wikimedia.org/">Wikimedia Commons</a>) and CC0.
+      Fonts: Aref Ruqaa and Fraunces (SIL Open Font License).</p>
+  </div>
+</footer>
+
 <script>
+  // Cycle the hero phone's screenshots.
+  const reel = [...document.querySelectorAll("#reel img")];
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches && reel.length > 1) {
+    let i = 0;
+    setInterval(() => {
+      reel[i].classList.remove("on");
+      i = (i + 1) % reel.length;
+      reel[i].classList.add("on");
+    }, 3500);
+  }
+
   // Highlight the visitor's platform.
   const ua = navigator.userAgent;
   const os = /Android/.test(ua) ? "android" : /Windows/.test(ua) ? "windows"
@@ -153,7 +431,7 @@
       const el = document.getElementById("release");
       el.textContent = `Latest: ${rel.name || rel.tag_name}, ${new Date(rel.published_at).toLocaleDateString()}. `;
       const link = document.createElement("a");
-      link.href = rel.html_url; link.textContent = "Release notes and self-test results";
+      link.href = rel.html_url; link.textContent = "Release notes";
       el.append(link);
     })
     .catch(() => {});
