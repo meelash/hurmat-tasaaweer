@@ -28,7 +28,9 @@ class BlurOverlay(attach: (SurfaceControl) -> Unit) {
     private val root = SurfaceControl.Builder().setName("hurmat-root").build()
     private val layers = HashMap<Int, Layer>()
 
-    private class Layer(val sc: SurfaceControl, var x: Float, var y: Float, val w: Int, val h: Int)
+    /** (x, y): where the content under it is known to be; (ox, oy): predicted scrolling on top. */
+    private class Layer(val sc: SurfaceControl, var x: Float, var y: Float, val w: Int, val h: Int,
+                        var ox: Float = 0f, var oy: Float = 0f)
 
     init {
         attach(root)
@@ -54,7 +56,7 @@ class BlurOverlay(attach: (SurfaceControl) -> Unit) {
         if (layer == null || layer.w != w || layer.h != h) {
             layer?.let { t.reparent(it.sc, null); it.sc.release() }
             val sc = SurfaceControl.Builder().setName("hurmat-$id").setParent(root).setBufferSize(w, h).build()
-            layer = Layer(sc, left, top, w, h)
+            layer = Layer(sc, left, top, w, h, layer?.ox ?: 0f, layer?.oy ?: 0f)
             layers[id] = layer
             t.setVisibility(sc, true)
         }
@@ -88,7 +90,7 @@ class BlurOverlay(attach: (SurfaceControl) -> Unit) {
             surface.unlockCanvasAndPost(canvas)
             surface.release()
         }
-        t.setPosition(layer.sc, left, top)
+        t.setPosition(layer.sc, left + layer.ox, top + layer.oy)
     }
 
     /** Move regions with scrolled content. */
@@ -96,7 +98,16 @@ class BlurOverlay(attach: (SurfaceControl) -> Unit) {
         val layer = layers[id] ?: return
         layer.x += dx
         layer.y += dy
-        t.setPosition(layer.sc, layer.x, layer.y)
+        t.setPosition(layer.sc, layer.x + layer.ox, layer.y + layer.oy)
+    }
+
+    /** Show region `id` displaced by (ox, oy) from where its content is known to be: predicted scrolling. */
+    fun offset(id: Int, ox: Float, oy: Float, t: SurfaceControl.Transaction) {
+        val layer = layers[id] ?: return
+        if (layer.ox == ox && layer.oy == oy) return
+        layer.ox = ox
+        layer.oy = oy
+        t.setPosition(layer.sc, layer.x + ox, layer.y + oy)
     }
 
     fun remove(id: Int, t: SurfaceControl.Transaction) {

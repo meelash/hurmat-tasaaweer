@@ -9,12 +9,14 @@ import android.os.HandlerThread
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import android.view.Choreographer
 import android.view.SurfaceControl
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityWindowInfo
 import java.util.concurrent.Executor
 import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 
@@ -23,7 +25,8 @@ import kotlin.math.min
  *
  *   window screenshot (≤3/s, never includes our overlay)
  *     → change check → detection (ncnn, GPU) in overlapping tiles
- *     → tracker (hold, trailing outline)    ← scroll events shift regions
+ *     → tracker (hold, trailing outline)    ← scroll events shift regions,
+ *                                             and predict between them
  *     → BlurOverlay attached to the window
  *
  * Threads: screenshots and detection on `worker`; tracker and overlay on main.
@@ -57,11 +60,35 @@ class HurmatService : AccessibilityService() {
 
     private class Scroll(val seq: Long, val dx: Float, val dy: Float, val view: FloatArray)
 
+    // Scroll prediction (main thread). Apps report scrolling at most every
+    // ~100 ms, but content moves every frame; between reports the blurs move
+    // on at the last reported speed, so they don't lag and then jump.
+    private class Prediction(val view: FloatArray, val at: Long, val rawVx: Float, val rawVy: Float,
+                             val vx: Float, val vy: Float)
+    private var prediction: Prediction? = null
+    private var predict = true
+    private var predictMaxMs = PREDICT_MAX_MS
+    private var frameScheduled = false
+    // How far behind the blurs were when each scroll event arrived, without
+    // and with prediction (summed over one scroll, for the log).
+    private var lagPlain = 0f
+    private var lagPredicted = 0f
+    private var lagEvents = 0
+    private val frame = Choreographer.FrameCallback {
+        frameScheduled = false
+        val t = SurfaceControl.Transaction()
+        val more = applyPrediction(t)
+        t.apply()
+        if (more) scheduleFrame()
+    }
+
     override fun onServiceConnected() {
         // Settings for experiments, pushed from the computer (probe.sh set ...);
         // they override the user's settings.
         java.io.File(getExternalFilesDir(null), "config.properties").takeIf { it.exists() }
             ?.inputStream()?.use { config.load(it) }
+        predict = config.getProperty("predictScroll", "true").toBoolean()
+        predictMaxMs = config.getProperty("predictMaxMs")?.toLong() ?: PREDICT_MAX_MS
         prefs = Prefs(this)
         prefs.prefs.registerOnSharedPreferenceChangeListener(prefsListener)
         applyPrefs()
@@ -135,6 +162,7 @@ class HurmatService : AccessibilityService() {
         overlay = null
         tracker.clear()
         scrolls.clear()
+        prediction = null
         windowId = -1
         shotWindow = -1
         worker.post { lastSamples = null }
@@ -152,12 +180,73 @@ class HurmatService : AccessibilityService() {
         while (scrolls.size > 200) scrolls.removeFirst()
 
         // Content moved: move the blurs with it right away.
+        val ov = overlay ?: return
+        val t = SurfaceControl.Transaction()
         if (tracker.shift(dx, dy, view)) {
-            val t = SurfaceControl.Transaction()
-            val ov = overlay ?: return
             for (tr in tracker.tracks) if (centreIn(tr.box, view, -dx, -dy)) ov.move(tr.id, dx, dy, t)
-            t.apply()
         }
+        if (predict) {
+            // When the app made the event; it reaches us a few ms later.
+            val at = event.eventTime.takeIf { it > 0 } ?: SystemClock.uptimeMillis()
+            startPrediction(dx, dy, view, at)
+            if (applyPrediction(t)) scheduleFrame()
+        }
+        t.apply()
+    }
+
+    /** Work out the scrolling speed from a scroll event (dx, dy over the time since the last one). */
+    private fun startPrediction(dx: Float, dy: Float, view: FloatArray, at: Long) {
+        val p = prediction?.takeIf { it.view.contentEquals(view) && at - it.at in 1..PREDICT_STOP_MS }
+        if (p != null) {
+            val h = min(SystemClock.uptimeMillis() - p.at, predictMaxMs).toFloat()
+            lagPlain += hypot(dx, dy)
+            lagPredicted += hypot(dx - p.vx * h, dy - p.vy * h)
+            lagEvents++
+        }
+        // An event covers the time since the previous one, or for the first
+        // one of a scroll, the time Android waits before reporting.
+        val dt = (p?.let { at - it.at } ?: SCROLL_REPORT_MS).coerceAtLeast(MIN_REPORT_MS).toFloat()
+        val rawVx = dx / dt
+        val rawVy = dy / dt
+        // Slowing down (a fling ending): assume it keeps slowing at the same rate.
+        var k = 1f
+        if (p != null) {
+            val before = hypot(p.rawVx, p.rawVy)
+            val now = hypot(rawVx, rawVy)
+            if (before > 0 && now < before) k = now / before
+        }
+        prediction = Prediction(view, at, rawVx, rawVy, rawVx * k, rawVy * k)
+    }
+
+    /**
+     * Move the blurs in the scrolling view on by the predicted distance since
+     * the last scroll event. Once no event has come for a while, scrolling has
+     * stopped: put them back where it last reported. True while predicting.
+     */
+    private fun applyPrediction(t: SurfaceControl.Transaction): Boolean {
+        val p = prediction ?: return false
+        val ov = overlay ?: return false
+        val e = SystemClock.uptimeMillis() - p.at
+        val stopped = e > PREDICT_STOP_MS
+        val h = min(max(e, 0), predictMaxMs).toFloat()
+        val ox = if (stopped) 0f else p.vx * h
+        val oy = if (stopped) 0f else p.vy * h
+        for (tr in tracker.tracks) {
+            if (centreIn(tr.box, p.view, 0f, 0f)) ov.offset(tr.id, ox, oy, t) else ov.offset(tr.id, 0f, 0f, t)
+        }
+        if (stopped) {
+            prediction = null
+            if (lagEvents > 0) log("scroll: %d reports, blur behind by %.0f px on average, %.0f px with prediction".format(
+                lagEvents, lagPlain / lagEvents, lagPredicted / lagEvents))
+            lagPlain = 0f; lagPredicted = 0f; lagEvents = 0
+        }
+        return !stopped
+    }
+
+    private fun scheduleFrame() {
+        if (frameScheduled) return
+        frameScheduled = true
+        Choreographer.getInstance().postFrameCallback(frame)
     }
 
     private fun currentWindowBounds(): Rect {
@@ -322,5 +411,13 @@ class HurmatService : AccessibilityService() {
         const val SAMPLE_W = 48
         const val SAMPLE_H = 96
         const val MIN_CHANGED_SAMPLES = 6
+        // Android reports a view's scrolling at most every 100 ms
+        // (ViewConfiguration.getSendRecurringAccessibilityEventsInterval).
+        const val SCROLL_REPORT_MS = 100L
+        const val MIN_REPORT_MS = 30L
+        // Predict at most this far past the last report; with no report for
+        // PREDICT_STOP_MS, scrolling has stopped.
+        const val PREDICT_MAX_MS = 120L
+        const val PREDICT_STOP_MS = 170L
     }
 }
